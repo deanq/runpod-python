@@ -1,0 +1,22 @@
+Usage: rp [OPTIONS] COMMAND [ARGS]...
+
+  Runpod CLI: manage Flash apps, endpoints, and pods.
+
+  Using an AI agent? Point it to https://docs.runpod.io/agent-setup.md
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  catalog     Search GPU and CPU pricing and stock by data center.
+  completion  Print the shell completion script for SHELL.
+  endpoint    Create, inspect, scale, observe, and call serverless...
+  flash       Build, develop, and manage Flash apps.
+  login       Authenticate with Runpod and store the API key.
+  logs        Show a pod's container and system logs.
+  pod         Create and manage pods.
+  registry    Manage container registry credentials (private images).
+  secret      Manage platform secrets (encrypted env values).
+  ssh         SSH into a pod (rp ssh POD_ID) and manage the keys pods trust.
+  update      Update the runpod package to the latest (or a given) version.
+  volume      Create, list, resize, and delete volumes, and transfer...
