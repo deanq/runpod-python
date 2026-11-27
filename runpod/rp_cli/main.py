@@ -15,6 +15,8 @@ from pathlib import Path
 
 import click
 
+from runpod.rp_cli.lazy import LazyGroup
+
 
 # commands whose output would be polluted by (or that manage) the
 # update notice
@@ -28,7 +30,7 @@ def _default_profile() -> str:
     return _selected_profile()
 
 
-@click.group()
+@click.group(cls=LazyGroup)
 @click.pass_context
 def cli(ctx):
     """Runpod CLI: manage Flash apps, endpoints, and pods.
@@ -1215,14 +1217,35 @@ def undeploy(app_name, env_name, yes):
 
 
 def _mount_groups() -> None:
-    from runpod.cli.groups.ssh.commands import ssh_cli
-    from runpod.rp_cli.catalog import catalog
-    from runpod.rp_cli.endpoint import endpoint
-    from runpod.rp_cli.pod import pod
-    from runpod.rp_cli.volume import volume
+    """register the groups whose modules are heavy to import.
 
-    for command in (ssh_cli, pod, catalog, volume, endpoint):
-        cli.add_command(command)
+    each summary is the first paragraph of the command's own help, copied so
+    `rp --help` does not have to import the module; test_lazy_cli.py fails if
+    a copy drifts from the real command.
+    """
+    cli.add_lazy_command(
+        "ssh",
+        "runpod.cli.groups.ssh.commands:ssh_cli",
+        "SSH into a pod (rp ssh POD_ID) and manage the keys pods trust.",
+    )
+    cli.add_lazy_command(
+        "pod", "runpod.rp_cli.pod:pod", "Create and manage pods."
+    )
+    cli.add_lazy_command(
+        "catalog",
+        "runpod.rp_cli.catalog:catalog",
+        "Search GPU and CPU pricing and stock by data center.",
+    )
+    cli.add_lazy_command(
+        "volume",
+        "runpod.rp_cli.volume:volume",
+        "Create, list, resize, and delete volumes, and transfer files to them.",
+    )
+    cli.add_lazy_command(
+        "endpoint",
+        "runpod.rp_cli.endpoint:endpoint",
+        "Create, inspect, scale, observe, and call serverless endpoints.",
+    )
 
 
 _mount_groups()

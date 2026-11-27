@@ -4,9 +4,11 @@ Runpod | CLI | Utils | Userspace
 
 import os
 
-import paramiko
-
 from runpod import SSH_KEY_PATH
+from runpod._lazy import LazyModule
+
+# deferred: paramiko pulls in cryptography and costs ~70 ms of import time
+paramiko = LazyModule("paramiko")
 
 
 def find_ssh_key_file(pod_ip, pod_port):
