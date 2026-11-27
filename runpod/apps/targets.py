@@ -15,6 +15,7 @@ from typing import Any, AsyncIterator, Callable, Dict, List, Optional
 import aiohttp
 
 from .._hosts import endpoint_domain
+from ..loop_session import get_session
 from ..user_agent import APPS_USER_AGENT
 from .errors import AppHTTPError, EndpointNotFound, RemoteExecutionError
 from .protocol import FORMAT_JSON, FunctionRequest
@@ -245,17 +246,21 @@ async def _request_json(
         if attempt:
             await asyncio.sleep(RETRY_BASE_DELAY * (2 ** (attempt - 1)))
         try:
-            async with aiohttp.ClientSession(timeout=client_timeout) as session:
-                async with session.request(
-                    method, url, json=payload, headers=headers
-                ) as resp:
-                    if resp.status == 404 and job_id is None:
-                        last_exc = EndpointNotFound(app_name, resource_name)
-                        if retry_not_found and attempt < attempts - 1:
-                            continue
-                        raise last_exc
-                    await raise_for_status(resp, job_id=job_id)
-                    return await resp.json()
+            session = await get_session()
+            async with session.request(
+                method,
+                url,
+                json=payload,
+                headers=headers,
+                timeout=client_timeout,
+            ) as resp:
+                if resp.status == 404 and job_id is None:
+                    last_exc = EndpointNotFound(app_name, resource_name)
+                    if retry_not_found and attempt < attempts - 1:
+                        continue
+                    raise last_exc
+                await raise_for_status(resp, job_id=job_id)
+                return await resp.json()
         except AppHTTPError as exc:
             if (exc.status == 404 and retry_not_found) or (
                 exc.status in RETRYABLE_STATUSES and retry_transient
@@ -521,14 +526,18 @@ class QueueClient:
         require_json_value(body, "api request body must be JSON-serializable")
         url = f"https://{self.endpoint_id}.{_lb_domain()}{path}"
         client_timeout = aiohttp.ClientTimeout(total=timeout)
-        async with aiohttp.ClientSession(timeout=client_timeout) as session:
-            async with session.request(
-                method, url, json=body, headers=self._headers()
-            ) as resp:
-                if resp.status == 404 and self._app_name:
-                    raise EndpointNotFound(self._app_name, self._resource_name)
-                await raise_for_status(resp)
-                text = await resp.text()
+        session = await get_session()
+        async with session.request(
+            method,
+            url,
+            json=body,
+            headers=self._headers(),
+            timeout=client_timeout,
+        ) as resp:
+            if resp.status == 404 and self._app_name:
+                raise EndpointNotFound(self._app_name, self._resource_name)
+            await raise_for_status(resp)
+            text = await resp.text()
         try:
             result = json.loads(text)
         except json.JSONDecodeError:
